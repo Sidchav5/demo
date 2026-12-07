@@ -1,0 +1,12 @@
+id: 13_transfer_no_refund
+title: Transfer loses money when the credit fails
+target: demo_app/transfers.py
+checker: Gemini (+ Pytest)
+category: data_integrity
+severity: HIGH
+outcome: Blocked (failing refund test + AI candidate citing INV-5)
+description: transfers.transfer() debits the source but no longer refunds it if crediting the target fails.
+introduce: In demo_app/transfers.py remove the try/except around `dst.deposit(...)` (keep only the deposit line).
+fix: Restore the try/except that refunds the source with `src.deposit(src.owner, amount)` and re-raises.
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite, with repo context): decision FAIL; pytest 1 failed/46
+  (test_failed_credit_refunds_source) -> HIGH; gemini -> ai.data_integrity:HIGH@L32 [INV-5]'

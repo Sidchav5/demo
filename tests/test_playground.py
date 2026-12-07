@@ -10,9 +10,9 @@ def case(cid):
     return next(c for c in pg.load_cases() if c["id"] == cid)
 
 
-def test_twelve_cases_with_metadata():
+def test_all_cases_with_metadata():
     cs = pg.load_cases()
-    assert len(cs) == 12
+    assert len(cs) == 15
     assert all({"target", "checker", "outcome", "flawed", "corrected"} <= set(c) for c in cs)
     assert all(c["target"] in pg.ALLOWED_TARGETS for c in cs)
 

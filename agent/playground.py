@@ -14,6 +14,7 @@ Safety rules:
 
 from __future__ import annotations
 
+import difflib
 import os
 import shutil
 import tempfile
@@ -24,7 +25,8 @@ from pathlib import Path
 import yaml
 
 from agent.config import ROOT, load_policy
-from agent.diff import ChangedFile
+from agent.context import context_settings, load_project_context, related_context
+from agent.diff import ChangedFile, added_lines
 from agent.llm_worker import run_llm
 from agent.orchestrator import ReviewInput, review
 from agent.schemas import ReviewReport, WorkerResult, WorkerStatus
@@ -32,8 +34,9 @@ from agent.static_worker import run_static
 from agent.test_worker import run_tests
 
 CASES_DIR = ROOT / "demo_cases"
-ALLOWED_TARGETS = {"demo_app/wallet.py", "demo_app/reports.py", "demo_app/config.py",
-                   "demo_app/tests/test_wallet.py", "requirements.txt"}
+APP_MODULES = ["demo_app/wallet.py", "demo_app/accounts.py", "demo_app/transfers.py", "demo_app/ledger.py"]
+ALLOWED_TARGETS = {*APP_MODULES, "demo_app/reports.py", "demo_app/config.py",
+                   *(f"demo_app/tests/test_{m.split('/')[-1]}" for m in APP_MODULES), "requirements.txt"}
 
 
 def _norm(text: str) -> str:
@@ -79,6 +82,21 @@ def _check_target(target: str) -> None:
         raise ValueError(f"{target} is not a designated synthetic demo file")
 
 
+def changed_file(target: str, code: str) -> ChangedFile:
+    """Describe the edit like a PR would: a unified diff against the repository version when the file
+    exists and differs, otherwise a new (added) file reviewed in full."""
+    repo_file = ROOT / target
+    if not repo_file.exists():
+        return ChangedFile(path=target, status="added")
+    base = repo_file.read_text(encoding="utf-8").replace("\r\n", "\n")
+    new = code.replace("\r\n", "\n")
+    if _norm(base) == _norm(new):
+        return ChangedFile(path=target, status="added")
+    patch = "\n".join(difflib.unified_diff(base.splitlines(), new.splitlines(), lineterm=""))
+    patch = "\n".join(patch.splitlines()[2:])            # drop ---/+++ header lines
+    return ChangedFile(path=target, status="modified", patch=patch, added_lines=added_lines(patch))
+
+
 def run_static_only(target: str, code: str, policy: dict | None = None) -> list[WorkerResult]:
     _check_target(target)
     policy = policy or load_policy()
@@ -119,8 +137,21 @@ def run_llm_only(target: str, code: str, allow_llm: bool, simulate: str | None =
     _check_target(target)
     policy = policy or load_policy()
     files = {target: code} if target.endswith(".py") else {}
+    ctx, related, diff = "", {}, ""
+    if files:
+        cf = changed_file(target, code)
+        diff = f"--- {target}\n{cf.patch}" if cf.patch else ""
+        if context_settings(policy)["enabled"]:
+            ctx = load_project_context(policy)
+            related, _ = related_context(files, policy)
     with llm_authorised(allow_llm):
-        return run_llm(files, policy, simulate=simulate)
+        return run_llm(files, policy, simulate=simulate, diff=diff, project_context=ctx, related=related)
+
+
+def run_suite(policy: dict | None = None) -> WorkerResult:
+    """Run the repository's own demo test-suite (trusted code, unmodified) for the Test suite tab."""
+    policy = policy or load_policy()
+    return run_tests(policy, test_path="demo_app/tests", cov_pkg="demo_app", cwd=ROOT)
 
 
 def run_complete(target: str, code: str, allow_llm: bool, simulate: str | None = None,
@@ -135,7 +166,7 @@ def run_complete(target: str, code: str, allow_llm: bool, simulate: str | None =
         tests = WorkerResult(worker="pytest", status=WorkerStatus.ERROR, simulated=True,
                              message="SIMULATED test execution failure (runner crashed)")
     inp = ReviewInput(repo=os.environ.get("GITHUB_REPOSITORY", "local/synthetic-demo"),
-                      files=[ChangedFile(path=target, status="added")], contents={target: code},
+                      files=[changed_file(target, code)], contents={target: code},
                       title="Local dashboard review")
     with llm_authorised(allow_llm):
         if force_unavailable == "gitleaks":

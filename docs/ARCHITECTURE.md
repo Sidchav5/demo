@@ -27,8 +27,27 @@ flowchart TD
 | 2 Tests & coverage | `agent/test_worker.py` + `engineering-tests` job | no | regressions, failed tests, coverage threshold, timeouts | `deterministic` |
 | 3 Contextual reviewer | `agent/llm_worker.py` | **Gemini** | logic, authorization, concurrency, error handling, edge cases, maintainability, duplication, impact, missing tests | `AI_candidate` |
 | Policy engine | `agent/policy.py` + `config/review_policy.yml` | no | dedup, severity → block/advisory, completeness ⇒ PASS/FAIL/INCOMPLETE | deterministic |
-| Report | `agent/report.py` | no | Markdown (escaped) + JSON | — |
+| Repository context | `agent/context.py` + `config/review_context.md` | no | project rules, module map, related unchanged files (callers, tests, imports), context-drift check | deterministic |
+| Report | `agent/report.py`, `agent/test_report.py` | no | Markdown (escaped) + JSON; per-test-file results | — |
 | Local CLI / dashboard | `agent/cli.py`, `app.py`, `agent/playground.py` | — | local demonstration | — |
+
+## Repository context for the AI reviewer
+The Gemini prompt is assembled in trust order:
+
+| Block | Source | Trust |
+|---|---|---|
+| `<project_context>` | `config/review_context.md` | Reviewed reference from main |
+| `<related_code>` | Unchanged callers, tests and imports | Read-only reference from main |
+| `<untrusted_pr_metadata>` | PR title and description | Untrusted data |
+| `<untrusted_code>` | Diff and full numbered changed files | Untrusted data |
+
+How it is kept safe and in size:
+- **Size:** the PR itself is never truncated. Optional context is trimmed to fit `llm.max_input_chars`: related files are dropped first, then the context is shortened.
+- **Secrets:** context passes the same secret detection and redaction as the PR code. Related files containing a possible secret are skipped.
+- **Freshness:** the module map is generated from the AST (`scripts/update_context.py`).
+  - New public API that is not described gets a LOW `context_drift` advisory.
+  - If the PR updates the context file itself, that version is used for the drift check only; the prompt keeps main's version.
+- **Findings:** Gemini cites violated invariants as `[INV-n]` in its findings.
 
 ## Technology choices (B16)
 | Need | Choice | Why | Trade-off |

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from agent.redaction import redact
 from agent.schemas import Finding, Severity, WorkerResult, WorkerStatus
+from agent.test_report import coverage_by_file, per_file
 from agent.tools import py_cmd, python_module_available, run
 
 # pytest exit codes: 0 ok, 1 tests failed, 2 interrupted, 3 internal, 4 usage, 5 no tests
@@ -64,10 +65,12 @@ def run_tests(policy: dict, test_path: str | None = None, cov_pkg: str | None = 
                 recommendation="Fix the regression or, if the behaviour change is intended, update "
                                "the test in the same PR with justification.",
             ))
+        metrics["per_file"] = per_file(junit)
         if cov_pkg and cov_json.exists():
             cov = json.loads(cov_json.read_text(encoding="utf-8"))
             pct = round(cov["totals"]["percent_covered"], 2)
-            metrics.update(coverage_percent=pct, coverage_threshold=threshold)
+            metrics.update(coverage_percent=pct, coverage_threshold=threshold,
+                           coverage_by_file=coverage_by_file(cov_json))
             if pct < threshold:
                 findings.append(Finding(
                     source="pytest-cov", rule_id="low_coverage", category="coverage",

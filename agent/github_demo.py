@@ -22,7 +22,9 @@ from urllib.parse import quote
 
 from agent.config import ROOT
 
-ALLOWED = {"demo_app/wallet.py", "demo_app/reports.py", "demo_app/config.py", "demo_app/tests/test_wallet.py"}
+ALLOWED = {"demo_app/wallet.py", "demo_app/accounts.py", "demo_app/transfers.py", "demo_app/ledger.py",
+           "demo_app/reports.py", "demo_app/config.py", "demo_app/tests/test_wallet.py",
+           "demo_app/tests/test_accounts.py", "demo_app/tests/test_transfers.py", "demo_app/tests/test_ledger.py"}
 GITHUB_ONLY_DASHBOARD = {"09_vulnerable_dependency", "11_gemini_failure"}
 
 

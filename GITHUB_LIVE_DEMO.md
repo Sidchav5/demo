@@ -33,14 +33,19 @@ cd D:\Attributics_Code_Review\AI_Code_Review_Spec
 
 For the next round, run `new` again with any case below. Each run gives a new branch and a new PR.
 
-| Case id | What's wrong | Bot result |
-|---|---|---|
-| `04_negative_amount` | `withdraw` no longer validates the amount, so a negative amount adds money | FAIL (5 tests fail) |
-| `05_missing_authorization` | `Wallet.withdraw` lost its owner check | FAIL (1 test fails) |
-| `07_regression` | `withdraw` returns `balance + amount` | FAIL (3 tests fail) |
-| `02_sql_injection` | new `demo_app/reports.py` builds SQL with an f-string | FAIL (Ruff/Bandit) |
-| `01_unused_variable` | unused local variable | PASS, with a MEDIUM advisory |
-| `03_hardcoded_secret` | fake API token in `demo_app/config.py` | Gitleaks CRITICAL, and Gemini is **skipped** (the secret never leaves) |
+| Case id | File | What's wrong | Bot result |
+|---|---|---|---|
+| `04_negative_amount` | wallet.py | `withdraw` no longer validates the amount, so a negative amount adds money | FAIL (tests + Gemini) |
+| `05_missing_authorization` | wallet.py | `Wallet.withdraw` lost its owner check | FAIL (tests + Gemini CRITICAL `[INV-3]`) |
+| `07_regression` | wallet.py | `withdraw` returns `balance + amount` | FAIL (tests) |
+| `13_transfer_no_refund` | transfers.py | a failed credit no longer refunds the source | FAIL (refund test + Gemini `[INV-5]`) |
+| `14_withdraw_breaks_callers` | wallet.py | `Wallet.withdraw` stops returning the balance, which breaks `transfers.py` | FAIL (transfer tests + Gemini **impact**, naming the broken caller) |
+| `15_transfer_skips_authorization` | transfers.py | transfer debits on behalf of the owner, not the actor | FAIL (test + Gemini CRITICAL `[INV-3]`) |
+| `02_sql_injection` | reports.py (new) | builds SQL with an f-string | FAIL (Ruff/Bandit) |
+| `01_unused_variable` | wallet.py | unused local variable | PASS, with a MEDIUM advisory |
+| `03_hardcoded_secret` | config.py (new) | fake API token | Gitleaks CRITICAL, and Gemini is **skipped** (the secret never leaves) |
+
+Every PR also shows a **per-file test table** in the `engineering-tests` job summary (PR → Checks → engineering-tests → Summary).
 
 ---
 
@@ -67,6 +72,9 @@ Pick one change in `D:\Attributics_Code_Review\demo-pr\demo_app\wallet.py` and s
 | **Negative amount** | In `def withdraw(balance, amount)`, delete the line `    validate_amount(amount)` |
 | **Missing authorization** | In `class Wallet` → `def withdraw(self, actor, amount)`, delete the line `        self._authorize(actor)` |
 | **Regression** | In `def withdraw(balance, amount)`, change `return balance - amount` to `return balance + amount` |
+| **Breaks another module** | In `class Wallet` → `def withdraw(...)`, delete the last line `            return self.balance`. Tests in `test_transfers.py` fail, and Gemini names `transfers.py` as the broken caller |
+| **Transfer without authorization** (file `demo_app/transfers.py`) | Change `src.withdraw(actor, amount)` to `src.withdraw(src.owner, amount)` |
+| **Transfer loses money** (file `demo_app/transfers.py`) | Delete the `try:` / `except Exception:` refund block, keeping only `dst_balance = dst.deposit(dst.owner, amount)` |
 
 ### 2. Push and create the PR
 

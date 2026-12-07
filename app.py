@@ -18,10 +18,11 @@ import requests
 import streamlit as st
 
 from agent import __version__
-from agent.config import load_env, load_policy
+from agent.config import ROOT, load_env, load_policy
+from agent.context import context_settings, refreshed_context, related_context
 from agent.llm_worker import credential_labels, smoke_test
-from agent.playground import (ALLOWED_TARGETS, load_cases, run_complete, run_llm_only, run_static_only,
-                              run_tests_only, trusted_fixture)
+from agent.playground import (ALLOWED_TARGETS, APP_MODULES, load_cases, run_complete, run_llm_only,
+                              run_static_only, run_suite, run_tests_only, trusted_fixture)
 from agent.report import MARKER, to_markdown
 from agent.schemas import ReviewReport, Severity, WorkerResult, WorkerStatus
 from agent.tools import find_binary, python_module_available
@@ -199,9 +200,9 @@ st.title("AI-Powered Code Review Framework")
 st.caption("Automated PR review: deterministic static/security analysis + automated tests + one Gemini "
            "contextual reviewer, combined by a deterministic policy engine. GitHub is the production UI.")
 
-tab_over, tab_play, tab_cmp, tab_gh, tab_fail, tab_cases = st.tabs(
-    ["🏗️ Overview", "🧪 Review playground", "🔁 Before / after", "🐙 GitHub integration",
-     "🧯 Failure handling", "📚 Demo cases"])
+tab_over, tab_play, tab_cmp, tab_tests, tab_ctx, tab_gh, tab_fail, tab_cases = st.tabs(
+    ["🏗️ Overview", "🧪 Review playground", "🔁 Before / after", "🧾 Test suite", "🗺️ Repo context",
+     "🐙 GitHub integration", "🧯 Failure handling", "📚 Demo cases"])
 
 # ---------------------------------------------------------------- overview
 with tab_over:
@@ -242,8 +243,9 @@ Review report (Markdown + JSON) → GitHub comment + required status check → h
                 'credential-scrubbed subprocess · failed test names · coverage vs threshold · timeouts. '
                 'In GitHub: separate secretless read-only job.</div>', unsafe_allow_html=True)
     c3.markdown('<div class="card"><b>3 · Gemini reviewer</b><br>Business logic, authorization, concurrency, '
-                'error handling, edge cases, maintainability, duplication, impact, missing tests. No tools, '
-                'no execution, JSON validated with Pydantic, anchored to real files/lines.</div>',
+                'error handling, edge cases, maintainability, duplication, impact on callers, missing tests. '
+                'Gets the project context (invariants INV-n) and related files (callers, tests, imports) from '
+                'main. No tools, no execution, JSON validated with Pydantic.</div>',
                 unsafe_allow_html=True)
 
 # ---------------------------------------------------------------- playground
@@ -462,6 +464,56 @@ with tab_fail:
                     "persists, a designated maintainer performs a manual review and records SHA, reason, "
                     "evidence and expiry (docs/FAILURE_HANDLING.md). Deterministic security checks and tests "
                     "remain mandatory; there is no silent bypass.")
+
+# ---------------------------------------------------------------- test suite
+with tab_tests:
+    st.markdown("The repository's own test suite for `demo_app` (trusted, unmodified code). The same per-file "
+                "table appears on GitHub in every PR's **engineering-tests** job summary. To add tests for a new "
+                "module `demo_app/<name>.py`, create `demo_app/tests/test_<name>.py`; it is picked up automatically.")
+    mods = sorted(p.name for p in (ROOT / "demo_app").glob("*.py") if p.name != "__init__.py")
+    tfiles = sorted(p.name for p in (ROOT / "demo_app" / "tests").glob("test_*.py"))
+    st.dataframe(pd.DataFrame([{"module": f"demo_app/{m}",
+                                "test file": f"demo_app/tests/test_{m}" if f"test_{m}" in tfiles else "❌ missing"}
+                               for m in mods]), hide_index=True, width="stretch")
+    if st.button("Run test suite", type="primary", key="run_suite"):
+        with st.spinner("Running pytest with coverage ..."):
+            st.session_state["suite"] = run_suite()
+    suite = st.session_state.get("suite")
+    if suite:
+        m = suite.metrics
+        failed = m.get("failures", 0) + m.get("errors", 0)
+        k1, k2, k3 = st.columns(3)
+        k1.metric("Tests passed", f"{m.get('tests', 0) - failed}/{m.get('tests', 0)}")
+        k2.metric("Coverage", f"{m.get('coverage_percent', 0)}%", help=f"gate {m.get('coverage_threshold')}%")
+        k3.metric("Status", suite.status.value)
+        st.markdown("**Results by test file**")
+        st.dataframe(pd.DataFrame([{k: r[k] for k in ("file", "tests", "passed", "failed", "skipped")}
+                                   for r in m.get("per_file", [])]), hide_index=True, width="stretch")
+        for r in m.get("per_file", []):
+            for x in r["failures"]:
+                st.error(f"{r['file']}::{x['test']} — {x['message'][:200]}")
+        st.markdown("**Coverage by module**")
+        st.dataframe(pd.DataFrame(m.get("coverage_by_file", [])), hide_index=True, width="stretch")
+
+# ---------------------------------------------------------------- repo context
+with tab_ctx:
+    ctx_cfg = context_settings(policy)
+    st.markdown(f"What Gemini knows about the system besides the diff. `{ctx_cfg['file']}` is read from the "
+                "**protected main branch** in CI, so a PR cannot change the rules it is judged by. Its module map "
+                "is generated from the code (`python scripts/update_context.py`); a PR that adds public API "
+                "without describing it gets a LOW `context_drift` finding, and CI checks the file weekly.")
+    cur, fresh = refreshed_context(ROOT, policy)
+    if cur.replace("\r\n", "\n") == fresh.replace("\r\n", "\n"):
+        st.success("Module map is up to date with the code.")
+    else:
+        st.warning("Module map is out of date: run `python scripts/update_context.py`.")
+    rel_target = st.selectbox("Show related files sent to Gemini when this file changes", APP_MODULES)
+    rel, rel_m = related_context({rel_target: (ROOT / rel_target).read_text(encoding="utf-8")}, policy)
+    st.dataframe(pd.DataFrame([{"file": p, "relation": why, "sent as": "outline" if p in rel_m["related_outlined"]
+                                else "full file", "chars": len(t)} for p, (why, t) in rel.items()]),
+                 hide_index=True, width="stretch")
+    with st.expander("Context file", expanded=False):
+        st.markdown(cur)
 
 # ---------------------------------------------------------------- catalog
 with tab_cases:
