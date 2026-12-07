@@ -99,7 +99,10 @@ def review(inp: ReviewInput, policy: dict, run_test_worker: bool = False,
                                     message="skipped: Gitleaks detected a possible secret; remove it "
                                             "and push again to get the AI review"))
     else:
-        diff = "\n".join(f"--- {f.path}\n{f.patch}" for f in inp.files if f.is_python and f.patch)
+        # New files are already sent in full (numbered); their diff would duplicate them. Send diffs
+        # only for modified files so the model sees what changed without doubling the input size.
+        diff = "\n".join(f"--- {f.path}\n{f.patch}" for f in inp.files
+                         if f.is_python and f.patch and f.status != "added")
         workers.append(run_llm({p: inp.contents[p] for p in py_paths}, policy, pr_title=inp.title,
                                pr_body=inp.body, diff=diff, simulate=simulate_llm, client=llm_client))
 

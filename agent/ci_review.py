@@ -38,9 +38,9 @@ def build_input(gh: GitHubClient, pr: dict, policy: dict) -> ReviewInput:
     files = gh.pull_files(pr["number"])
     notes: list[str] = []
     py = [f for f in files if f.is_python and f.status != "removed"]
-    changed_lines = sum(len(f.added_lines) for f in files)
+    changed_lines = sum(len(f.added_lines) for f in py)   # reviewable (Python) lines only, not docs
     if len(py) > MAX_PY_FILES or changed_lines > MAX_CHANGED_LINES:
-        notes.append(f"oversized PR ({len(py)} python files, {changed_lines} changed lines; limits "
+        notes.append(f"oversized PR ({len(py)} python files, {changed_lines} changed python lines; limits "
                      f"{MAX_PY_FILES}/{MAX_CHANGED_LINES}) — split the PR or request manual review")
         py = py[:MAX_PY_FILES]
     contents: dict[str, str] = {}
