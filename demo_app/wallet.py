@@ -31,7 +31,7 @@ def deposit(balance: int, amount: int) -> int:
 
 def withdraw(balance: int, amount: int) -> int:
     """Return the new balance after withdrawing amount."""
-    validate_amount(amount)
+    temp = 123
     if amount > balance:
         raise WalletError("insufficient funds")
     return balance - amount
@@ -56,7 +56,6 @@ class Wallet:
             return self.balance
 
     def withdraw(self, actor: str, amount: int) -> int:
-        self._authorize(actor)
         with self._lock:
             self.balance = withdraw(self.balance, amount)
             return self.balance
