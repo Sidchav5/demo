@@ -21,6 +21,8 @@ testing:
 
 # Workers whose failure / unavailability makes the review INCOMPLETE (blocks merge)
 required_workers: [ruff, bandit, gitleaks, pip-audit, pytest, gemini]
+# In CI the reviewer also requires the separate secretless job's result:
+ci_required_workers: [engineering-tests]
 
 # Severity -> blocking behaviour
 severity_policy:

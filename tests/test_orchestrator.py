@@ -85,8 +85,8 @@ def test_path_traversal_rejected(policy):
 
 # ---------------- CI entry point with fake GitHub ----------------
 class FakeGH:
-    def __init__(self, repo, heads, fork=False, text="x = 1\n"):
-        self.repo, self.heads, self.fork, self.text = repo, list(heads), fork, text
+    def __init__(self, repo, heads, fork=False, text="x = 1\n", tests="success"):
+        self.repo, self.heads, self.fork, self.text, self.tests = repo, list(heads), fork, text, tests
         self.statuses, self.comments, self.reviews = [], [], []
 
     def pull(self, n):
@@ -110,6 +110,9 @@ class FakeGH:
 
     def inline_review(self, n, sha, comments):
         self.reviews.append(comments)
+
+    def check_runs(self, sha, name):
+        return [{"status": "completed", "conclusion": self.tests, "html_url": "u", "started_at": "1"}]
 
 
 @pytest.fixture
@@ -147,3 +150,18 @@ def test_ci_stale_event_sha_exits_quietly(ci):
 def test_ci_fork_pr_refused(ci):
     fake = FakeGH("Sidchav5/demo", ["a" * 40], fork=True)
     assert ci(fake) == 2 and fake.statuses[-1][1] == "error"
+
+
+def test_ci_failed_tests_block(ci, monkeypatch):
+    monkeypatch.setenv("ALLOW_EXTERNAL_LLM", "false")
+    fake = FakeGH("Sidchav5/demo", ["a" * 40], tests="failure")
+    ci(fake)
+    assert "engineering-tests" in fake.comments[0] and fake.statuses[-1][1] == "failure"
+
+
+def test_ci_pass_when_everything_completes(ci, monkeypatch):
+    from agent import orchestrator
+    real = orchestrator.run_llm
+    monkeypatch.setattr(orchestrator, "run_llm", lambda *a, **k: real(*a, **{**k, "client": FakeLLM()}))
+    fake = FakeGH("Sidchav5/demo", ["a" * 40], tests="success")
+    assert ci(fake) == 0 and fake.statuses[-1][1] == "success"

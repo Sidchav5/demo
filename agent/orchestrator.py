@@ -58,7 +58,8 @@ def _filter_to_changed_lines(w: WorkerResult, files: dict[str, ChangedFile]) -> 
 
 
 def review(inp: ReviewInput, policy: dict, run_test_worker: bool = False,
-           simulate_llm: str | None = None, llm_client=None) -> ReviewReport:
+           simulate_llm: str | None = None, llm_client=None,
+           extra_workers: list[WorkerResult] | None = None) -> ReviewReport:
     start = time.monotonic()
     by_path = {f.path: f for f in inp.files}
     py_paths = [f.path for f in inp.files if f.is_python and f.status != "removed"
@@ -86,6 +87,7 @@ def review(inp: ReviewInput, policy: dict, run_test_worker: bool = False,
     workers = [_filter_to_changed_lines(w, by_path) for w in workers]
     if run_test_worker:
         workers.append(run_tests(policy))
+    workers += extra_workers or []
 
     # ---- Secret gate BEFORE any outbound LLM request ----
     gl = next(w for w in workers if w.worker == "gitleaks")
@@ -105,6 +107,9 @@ def review(inp: ReviewInput, policy: dict, run_test_worker: bool = False,
     if not run_test_worker:   # tests are enforced by the separate required `engineering-tests` check
         eff_policy = {**policy, "required_workers": [w for w in policy.get("required_workers", [])
                                                      if w != "pytest"]}
+    if extra_workers:
+        eff_policy = {**eff_policy, "required_workers": list(eff_policy.get("required_workers", [])) +
+                      [w for w in policy.get("ci_required_workers", []) if w in {x.worker for x in extra_workers}]}
     decision, findings, blocking, incomplete = evaluate(workers, eff_policy)
     incomplete = incomplete + incomplete_notes
     if incomplete_notes and decision.value == "PASS":

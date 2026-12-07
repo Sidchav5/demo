@@ -20,6 +20,7 @@ from agent.diff import ChangedFile
 from agent.github_client import GitHubClient, GitHubError
 from agent.orchestrator import ReviewInput, review
 from agent.report import MARKER, to_markdown
+from agent.schemas import Finding, Severity, WorkerResult, WorkerStatus
 
 CONTEXT = "engineering-review"
 MAX_PY_FILES = 25
@@ -59,6 +60,30 @@ def build_input(gh: GitHubClient, pr: dict, policy: dict) -> ReviewInput:
     return ReviewInput(repo=gh.repo, files=files, contents=contents, pr_number=pr["number"],
                        base_sha=base, head_sha=head, title=pr.get("title") or "",
                        body=pr.get("body") or "", extra_incomplete=notes)
+
+
+def tests_check(gh: GitHubClient, sha: str) -> WorkerResult:
+    """Read the secretless engineering-tests check result for this SHA. Treated as untrusted data:
+    only the conclusion and link are used. Not finished / missing => INCOMPLETE (fail closed)."""
+    name = "engineering-tests"
+    try:
+        runs = gh.check_runs(sha, name)
+    except Exception as exc:  # noqa: BLE001
+        return WorkerResult(worker=name, status=WorkerStatus.INCOMPLETE, message=f"lookup failed: {type(exc).__name__}")
+    if not runs:
+        return WorkerResult(worker=name, status=WorkerStatus.INCOMPLETE, message="no test run found for this commit")
+    run = sorted(runs, key=lambda r: r.get("started_at") or "")[-1]
+    concl, url = run.get("conclusion"), run.get("html_url", "")
+    if run.get("status") != "completed":
+        return WorkerResult(worker=name, status=WorkerStatus.INCOMPLETE, message=f"still {run.get('status')}: {url}")
+    if concl == "success":
+        return WorkerResult(worker=name, status=WorkerStatus.COMPLETE, message=f"passed (coverage gate 80%): {url}")
+    if concl == "failure":
+        return WorkerResult(worker=name, status=WorkerStatus.COMPLETE, message=f"failed: {url}", findings=[Finding(
+            source="pytest", rule_id="engineering-tests", category="test_failure", severity=Severity.HIGH,
+            description="Automated tests or the coverage gate failed in the secretless engineering-tests job",
+            recommendation=f"Open the job log for failing test names: {url}")])
+    return WorkerResult(worker=name, status=WorkerStatus.INCOMPLETE, message=f"conclusion={concl}: {url}")
 
 
 def inline_comments(report, files_by_path: dict[str, ChangedFile], limit: int = 10) -> list[dict]:
@@ -109,7 +134,8 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         inp = build_input(gh, pr, policy)
-        report = review(inp, policy, simulate_llm=a.simulate_llm)
+        report = review(inp, policy, simulate_llm=a.simulate_llm,
+                        extra_workers=[tests_check(gh, head)])
     except Exception as exc:  # fail closed, never leave a stale success
         if publish:
             gh.set_status(head, "error", f"Review crashed: {type(exc).__name__}. Re-run the job.",
