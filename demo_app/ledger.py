@@ -43,7 +43,7 @@ class Ledger:
             raise LedgerError("balance can never be negative")
         with self._lock:
             entry = Entry(len(self._entries) + 1, owner, kind, amount, balance_after)
-            
+            self._entries.append(entry)
             return entry
 
     def entries(self, owner: str | None = None) -> tuple[Entry, ...]:
