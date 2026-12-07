@@ -137,7 +137,8 @@ def worker_findings(w: WorkerResult | None, label: str):
         st.markdown(f'<div class="card">{badge(f.severity.value)} &nbsp;<b>{html.escape(f.rule_id)}</b> '
                     f'<code>{html.escape(loc)}</code> <span class="muted">({html.escape(f.verification.value)})</span>'
                     f'<br>{html.escape(f.description)}'
-                    + (f'<br><span class="muted">Evidence: {html.escape(f.evidence[:300])}</span>' if f.evidence else "")
+                    + (f'<br><span class="muted">Evidence: {html.escape(f.evidence[:300])}</span>'
+                       if f.evidence else "")
                     + f'<br><b>Fix:</b> {html.escape(f.recommendation)}</div>', unsafe_allow_html=True)
 
 
@@ -155,7 +156,8 @@ def decision_panel(rep: ReviewReport, duration: float | None):
     m[5].metric("Blocking", blocking)
     m[6].metric("Suggestions", len(rep.findings) - blocking)
     m[7].metric("Duration", f"{duration:.1f}s" if duration else "-")
-    st.markdown(f"**Review completeness:** {'all workers COMPLETE' if req_ok else 'one or more workers did not complete'}")
+    completeness = "all workers COMPLETE" if req_ok else "one or more workers did not complete"
+    st.markdown(f"**Review completeness:** {completeness}")
     if rep.blocking_reasons:
         st.markdown("**Blocking reasons**\n" + "\n".join(f"- {r}" for r in rep.blocking_reasons))
     if rep.incomplete_checks:
@@ -227,7 +229,8 @@ Review report (Markdown + JSON) → GitHub comment + required status check → h
                     unsafe_allow_html=True)
         st.markdown(f"- Required workers: `{', '.join(policy.get('required_workers', []))}`\n"
                     "- Any required worker not COMPLETE ⇒ **INCOMPLETE** (never a pass)\n"
-                    "- AI findings are **unverified candidates**; HIGH/CRITICAL block pending fix or human adjudication\n"
+                    "- AI findings are **unverified candidates**; HIGH/CRITICAL block pending fix or "
+                    "human adjudication\n"
                     f"- Coverage threshold: {policy.get('testing', {}).get('coverage_threshold')}%")
     st.subheader("What each component checks")
     c1, c2, c3 = st.columns(3)
