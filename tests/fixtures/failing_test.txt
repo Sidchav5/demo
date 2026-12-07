@@ -1,0 +1,6 @@
+def withdraw(balance, amount):
+    return balance + amount  # regression: wrong operator
+
+
+def test_withdraw():
+    assert withdraw(1000, 500) == 500

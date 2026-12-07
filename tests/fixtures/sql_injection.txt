@@ -1,0 +1,6 @@
+import sqlite3
+
+
+def get_balance(conn: sqlite3.Connection, user_id: str):
+    query = "SELECT balance FROM wallets WHERE user_id = '" + user_id + "'"
+    return conn.execute(query).fetchone()

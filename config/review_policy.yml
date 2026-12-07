@@ -1,0 +1,51 @@
+# Trusted review policy. Loaded ONLY from the protected base branch in CI;
+# PR-controlled copies of this file are never used by the privileged reviewer.
+version: 1
+
+# External LLM data policy (N01 / X03)
+llm:
+  allowed_repositories: ["Sidchav5/demo", "local/synthetic-demo"]
+  block_on_detected_secret: true     # skip Gemini entirely if a secret is found
+  max_input_chars: 60000             # oversized input => INCOMPLETE, not truncated silently
+  max_output_tokens: 4096
+  timeout_seconds: 60
+  max_retries: 2                     # transient 429/5xx/timeout only
+  backoff_seconds: [2, 6]
+  temperature: 0.1
+
+testing:
+  test_path: demo_app/tests
+  coverage_package: demo_app
+  coverage_threshold: 80             # percent
+  timeout_seconds: 120
+
+# Workers whose failure / unavailability makes the review INCOMPLETE (blocks merge)
+required_workers: [ruff, bandit, gitleaks, pip-audit, pytest, gemini]
+
+# Severity -> blocking behaviour
+severity_policy:
+  CRITICAL: block
+  HIGH: block              # AI candidates: block pending fix or documented human adjudication
+  MEDIUM: advisory
+  LOW: advisory
+
+# Tool rule overrides (rule id or prefix -> severity)
+rule_severity:
+  ruff:
+    default: LOW
+    F: MEDIUM              # pyflakes: unused imports/variables, undefined names
+    S: MEDIUM
+    E9: HIGH               # syntax errors
+  bandit:
+    B608: HIGH             # SQL injection via string building
+    B602: HIGH             # subprocess shell=True
+    B105: HIGH             # hardcoded password string
+  gitleaks:
+    default: CRITICAL
+  pip-audit:
+    default: HIGH
+  pytest:
+    test_failure: HIGH
+    low_coverage: MEDIUM
+
+dependency_manifests: [requirements.txt]

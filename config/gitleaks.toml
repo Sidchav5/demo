@@ -1,0 +1,18 @@
+# Trusted Gitleaks config: default rules plus a synthetic demo rule.
+title = "engineering-review gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "demo-synthetic-secret"
+description = "Synthetic demo credential"
+regex = '''DEMO_ONLY_FAKE_[A-Z0-9_]{6,}'''
+keywords = ["demo_only_fake_"]
+
+[[rules]]
+id = "generic-assigned-credential"
+description = "Credential-like string assigned to a secret-named variable"
+regex = '''(?i)\b(api_key|apikey|secret|password|passwd|token)\s*=\s*["']([^"'\s]{12,})["']'''
+secretGroup = 2
+keywords = ["api_key", "apikey", "secret", "password", "passwd", "token"]

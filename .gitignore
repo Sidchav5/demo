@@ -1,0 +1,21 @@
+# Secrets
+.env
+.env.*
+!.env.example
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+# Review outputs
+reports/
+*.log
+# Local tool binaries (CI installs its own pinned copy)
+tools/
+# Assignment brief (not published by default)
+*.pdf

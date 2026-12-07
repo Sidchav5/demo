@@ -1,0 +1,4 @@
+# Reviewer configuration and policy changes require the repository owner.
+/.github/   @Sidchav5
+/agent/     @Sidchav5
+/config/    @Sidchav5
