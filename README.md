@@ -1,6 +1,7 @@
 # AI-Powered Code Review Agent (Assignment B)
 
 Three review components + a deterministic Python orchestrator/policy engine. GitHub is the UI.
+Final 2-page submission: **docs/Final_Submission_AI_Code_Review_Agent.pdf**.
 
 | Component | LLM? | Tools |
 |---|---|---|
