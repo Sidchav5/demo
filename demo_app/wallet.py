@@ -32,7 +32,7 @@ def deposit(balance: int, amount: int) -> int:
 def withdraw(balance: int, amount: int) -> int:
     """Return the new balance after withdrawing amount (amount must be a positive int)."""
     validate_amount(amount)
-    if amount < balance:
+    if amount > balance:
         raise WalletError("insufficient funds")
     return balance - amount
 
