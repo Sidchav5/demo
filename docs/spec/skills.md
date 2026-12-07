@@ -3,7 +3,7 @@
 ## How AI was used
 | Area | AI role (Claude Code, development only) | Human verification |
 |---|---|---|
-| Architecture | Drafted module split (3 workers + deterministic orchestrator/policy) from `Pland.md` | Reviewed against `FR_NFR.md` |
+| Architecture | Drafted module split (3 workers + deterministic orchestrator/policy) from `PLAN.md` | Reviewed against `FR_NFR.md` |
 | Code | Wrote `agent/*`, `demo_app/*`, tests | All behaviour verified by running real tools / tests (see `docs/VALIDATION_RESULTS.md`) |
 | Gemini prompt | Drafted system prompt + checklist | Verified on real API with synthetic code only |
 | Docs | Drafted | Owner reviews before submission |

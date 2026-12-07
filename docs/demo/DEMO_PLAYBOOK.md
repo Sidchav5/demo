@@ -11,10 +11,11 @@ In VS Code open a terminal (**Terminal → New Terminal**) and paste:
 
 ```powershell
 cd D:\Attributics_Code_Review\AI_Code_Review_Spec
-git switch feature/DEMO-103-demo-dashboard
+git switch feature/DEMO-200-industry-ready
 python start_demo.py
 ```
-(The `git switch` line makes sure you're on the branch that has the dashboard. If it says "Already on", that's fine.)
+(The `git switch` line makes sure you're on the branch that has the dashboard. If it says "Already on", that's fine.
+Once this branch is merged, use `git switch main` instead.)
 
 Wait about 15 seconds until you see:
 ```

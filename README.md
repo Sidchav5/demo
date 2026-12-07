@@ -16,8 +16,14 @@ The LLM never decides merge eligibility, has no tools and receives only gated, r
 ```powershell
 python start_demo.py        # setup + health check + dashboard at http://127.0.0.1:8501   (or: start_demo.bat)
 ```
-Demo guides: **DEMO_PLAYBOOK.md** (start here: UI + GitHub together, step by step) · **DEMO.md** (what to edit/add/delete per case) · **DEMO_GUIDE.md** (live GitHub PR + 5-min script) ·
-**UI_DEMO_GUIDE.md** (Streamlit). Live repo: https://github.com/Sidchav5/demo
+Demo guides in `docs/demo/`:
+- **DEMO_PLAYBOOK.md:** start here. UI and GitHub together, step by step.
+- **GITHUB_LIVE_DEMO.md:** create a new PR live.
+- **DEMO.md:** the per-case edits.
+- **DEMO_GUIDE.md:** the GitHub PR script.
+- **UI_DEMO_GUIDE.md:** the Streamlit walkthrough.
+
+Live repo: https://github.com/Sidchav5/demo
 
 ## Setup (manual, Windows PowerShell)
 ```powershell
@@ -89,8 +95,11 @@ demo_cases/       15 cases: flawed.txt / corrected.txt / case.yml (expected + ob
 tests/            92 agent unit + integration tests (fixtures as .txt)
 scripts/          demo.py (apply/restore snippets), pr_demo.py (live PR), update_context.py, test_report.py
 app.py            Streamlit dashboard          start_demo.py / .bat  one-command launcher
-docs/             ARCHITECTURE, SECURITY, FAILURE_HANDLING, BUILD_VS_BUY, IMPLEMENTATION_ROADMAP,
+docs/             Final_Submission_AI_Code_Review_Agent.pdf (2-page submission)
+                  ARCHITECTURE, SECURITY, FAILURE_HANDLING, BUILD_VS_BUY, IMPLEMENTATION_ROADMAP,
                   RECOMMENDATION, REQUIREMENT_TRACEABILITY, VALIDATION_RESULTS, GITHUB_SETUP
+docs/demo/        demo guides (playbook, live GitHub PR demo, per-case edits, dashboard walkthrough)
+docs/spec/        requirements (REQUIREMENTS, FR_NFR), build PLAN, skills.md (AI-assistance log)
 ```
 
 See `docs/REQUIREMENT_TRACEABILITY.md` and `docs/VALIDATION_RESULTS.md`.
