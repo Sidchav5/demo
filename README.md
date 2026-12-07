@@ -37,6 +37,10 @@ $env:PYTHONIOENCODING="utf-8"
 .\.venv\Scripts\python.exe -m agent.cli review demo_app --simulate-llm rate_limit   # injected failure
 .\.venv\Scripts\python.exe -m pytest tests -q                   # agent test suite
 ```
+Gemini credentials: `GEMINI_API_KEY` plus optional `GEMINI_API_KEY_2` / `GEMINI_API_KEY_3` (local `.env` and
+GitHub repository secrets). Fallback happens only when a key is rejected; quota errors (429) are retried on the same
+key and never rotated (docs/FAILURE_HANDLING.md). Keys are never printed: only labels (Primary, Fallback 2/3).
+
 Exit codes for `review`: 0 PASS, 1 FAIL (blocking findings), 2 INCOMPLETE (a required worker did not complete).
 
 ## GitHub integration

@@ -11,6 +11,7 @@ llm:
   timeout_seconds: 60
   max_retries: 2                     # transient 429/5xx/timeout only
   backoff_seconds: [2, 6]
+  max_retry_after_seconds: 30        # provider Retry-After above this => INCOMPLETE (no long waits)
   temperature: 0.1
 
 testing:

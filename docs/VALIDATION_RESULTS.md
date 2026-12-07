@@ -77,3 +77,18 @@ synthetic fixtures), report/dashboard never render the key (AppTest check).
 | 11 | GitHub integration unaffected | workflows unchanged; `requirements-ui.txt` separate; `run_tests(cwd=None)` default identical; 54 tests pass | ✅ local / re-verified by CI on push |
 | 12 | Graceful failures | Gemini off → INCOMPLETE; simulated outage/429/invalid JSON/scanner missing/test crash scenarios run without exceptions | ✅ |
 | — | One-command launcher | `python start_demo.py --no-ui`: venv re-exec, deps OK, .env check, Gitleaks OK; Gitleaks auto-download + SHA-256 verified when missing | ✅ |
+
+## Gemini credential failover
+| Check | Observed | Result |
+|---|---|---|
+| Mocked tests (`tests/test_llm_failover.py`) | primary ok; invalid primary → Fallback 2; F2 fails → F3; all fail ⇒ INCOMPLETE; shared 429 not rotated (sleeps [2, 6]); Retry-After honoured / over-budget ⇒ INCOMPLETE; timeout retried on same key; permanent 404 stops; invalid JSON ⇒ INCOMPLETE; missing/duplicate fallbacks ignored; LLM disabled ⇒ no client; keys absent from result | ✅ 18 tests |
+| Live smoke | `Primary: OK; Fallback 2: OK; Fallback 3: OK` (labels only) | ✅ |
+| Live failover | bogus primary → real `400 INVALID_ARGUMENT` → Fallback 2 → COMPLETE | ✅ |
+| Workflow scoping | `GEMINI_API_KEY_2/3` only in `review.yml` (trusted job); none in `tests.yml` / `agent-tests.yml` | ✅ |
+Full suite: **74 passed**.
+
+## PR #2 reviewer fixes
+PR #2 was INCOMPLETE because new files were sent to Gemini twice (101,016 chars > 60,000) and the size limit counted
+Markdown lines (2,594). Fix (branch `fix/reviewer-input-sizing`, also merged into PR #2's branch): diffs only for
+modified files, Python-only line count, `max_input_chars` 120,000. The reviewer runs `main`'s code, so the fix takes
+effect after it is merged to `main`.

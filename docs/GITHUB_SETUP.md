@@ -17,7 +17,8 @@ loosen that policy (observed: run 47799170226 `startup_failure`).
 
 ## 1. Secret and variables
 Settings → Secrets and variables → Actions:
-1. *Secrets* → **New repository secret** → Name `GEMINI_API_KEY`, value = your key.
+1. *Secrets* → **New repository secret** → `GEMINI_API_KEY` (and optionally `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`
+   for credential failover). Only the trusted `engineering-review` job receives them.
 2. *Variables* → **New repository variable** → `ALLOW_EXTERNAL_LLM` = `true`.
 3. *Variables* → **New repository variable** → `GEMINI_MODEL` = `gemini-3.5-flash-lite`.
 

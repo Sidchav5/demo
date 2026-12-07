@@ -19,7 +19,7 @@ import streamlit as st
 
 from agent import __version__
 from agent.config import load_env, load_policy
-from agent.llm_worker import smoke_test
+from agent.llm_worker import credential_labels, smoke_test
 from agent.playground import (ALLOWED_TARGETS, load_cases, run_complete, run_llm_only, run_static_only,
                               run_tests_only, trusted_fixture)
 from agent.report import MARKER, to_markdown
@@ -172,7 +172,8 @@ def finding_key(f) -> tuple:
 
 # ---------------------------------------------------------------- page
 ss_init()
-gem_key = bool(os.environ.get("GEMINI_API_KEY", "").strip())
+cred_labels = credential_labels()
+gem_key = bool(cred_labels)
 model = os.environ.get("GEMINI_MODEL", "") or "gemini-3.5-flash-lite"
 policy = load_policy()
 
@@ -322,6 +323,17 @@ with tab_play:
                 worker_findings(t, "pytest / pytest-cov")
         with w3:
             g = res.get("gemini")
+            if g is not None and g.metrics:
+                gm = g.metrics
+                q = st.columns(5)
+                q[0].metric("Credentials configured", gm.get("credentials_configured", "-"))
+                q[1].metric("Active credential", gm.get("active_credential", "-"))
+                q[2].metric("Attempts / retries", f"{gm.get('attempts', '-')} / {gm.get('retries', 0)}")
+                avail = gm.get("api_available")
+                q[3].metric("API availability", "n/a" if avail is None else ("available" if avail else "unavailable"))
+                q[4].metric("Review", g.status.value)
+                if gm.get("credential_failures"):
+                    st.caption("Rejected credentials: " + "; ".join(gm["credential_failures"]))
             worker_findings(g, f"Gemini ({model})")
             if g and g.findings:
                 st.caption("Grouped by category: " + ", ".join(

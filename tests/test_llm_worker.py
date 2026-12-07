@@ -94,7 +94,7 @@ def test_prompt_injection_is_wrapped_as_untrusted_data(policy):
 
 
 @pytest.mark.parametrize("mode,status", [("rate_limit", "INCOMPLETE"), ("outage", "INCOMPLETE"),
-                                         ("invalid_json", "INCOMPLETE"), ("auth_error", "ERROR")])
+                                         ("invalid_json", "INCOMPLETE"), ("auth_error", "INCOMPLETE")])
 def test_simulated_failures_are_labelled(policy, mode, status):
     r = run_llm(CODE, policy, simulate=mode, sleep=lambda s: None)
     assert r.status.value == status and r.simulated
@@ -107,5 +107,6 @@ def test_disabled_flag_and_missing_key(policy, monkeypatch):
     monkeypatch.setenv("GITHUB_REPOSITORY", "evil/private-repo")
     assert "not allowlisted" in run_llm(CODE, policy).message
     monkeypatch.setenv("GITHUB_REPOSITORY", "Sidchav5/demo")
-    monkeypatch.setenv("GEMINI_API_KEY", "")
+    for var in ("GEMINI_API_KEY", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3"):
+        monkeypatch.setenv(var, "")
     assert run_llm(CODE, policy).status == WorkerStatus.UNAVAILABLE
