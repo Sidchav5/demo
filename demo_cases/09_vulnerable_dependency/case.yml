@@ -1,0 +1,14 @@
+id: 09_vulnerable_dependency
+title: Vulnerable dependency
+target: requirements.txt
+checker: pip-audit
+category: dependency_vulnerability
+severity: HIGH
+outcome: Blocked (HIGH)
+description: Old pinned packages with published advisories. Audited only (pip-audit --no-deps --disable-pip), never
+  installed.
+introduce: 'Dashboard: reviewed as a synthetic manifest in a temp workspace. GitHub demo: NOT recommended on main''s
+  requirements.txt (the reviewer installs from main) - use the dashboard.'
+fix: Upgrade to the fixed versions.
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite): decision FAIL; pip-audit COMPLETE -> PYSEC-2018-28:HIGH,
+  PYSEC-2020-96:HIGH, PYSEC-2021-142:HIGH, PYSEC-2023-74:HIGH, PYSEC-2026-1872:HIGH, PYSEC-2026-1873:HIGH, PYSEC-2026-2275:HIGH'

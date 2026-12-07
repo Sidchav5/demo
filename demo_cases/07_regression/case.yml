@@ -1,0 +1,12 @@
+id: 07_regression
+title: Regression / incorrect output
+target: demo_app/wallet.py
+checker: Pytest
+category: test_failure
+severity: HIGH
+outcome: Blocked (failing tests)
+description: 'Wrong operator: withdraw adds instead of subtracting.'
+introduce: In withdraw() change `return balance - amount` to `return balance + amount`.
+fix: Change it back to `return balance - amount`.
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite): decision FAIL; pytest COMPLETE [3 failed/14, cov
+  96.15%] -> test_failure:HIGH; gemini COMPLETE -> ai.logic:CRITICAL@L37'

@@ -1,0 +1,12 @@
+id: 06_concurrency
+title: Potential concurrency problem
+target: demo_app/wallet.py
+checker: Gemini
+category: concurrency
+severity: HIGH
+outcome: Blocked if Gemini reports HIGH (detection not guaranteed; the threaded test may still pass)
+description: Read-check-write on the balance without the lock (race condition).
+introduce: Replace the body of Wallet.withdraw() with the flawed snippet (no `with self._lock:`).
+fix: Wrap the read-modify-write in `with self._lock:` (corrected snippet).
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite): decision FAIL; pytest COMPLETE [0 failed/14, cov
+  100.0%]; gemini COMPLETE -> ai.concurrency:HIGH@L58'

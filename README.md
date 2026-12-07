@@ -11,7 +11,14 @@ Three review components + a deterministic Python orchestrator/policy engine. Git
 
 The LLM never decides merge eligibility, has no tools and receives only gated, redacted, synthetic code.
 
-## Setup (Windows PowerShell)
+## Quick start — one command
+```powershell
+python start_demo.py        # setup + health check + dashboard at http://127.0.0.1:8501   (or: start_demo.bat)
+```
+Demo guides: **DEMO.md** (what to edit/add/delete per case) · **DEMO_GUIDE.md** (live GitHub PR + 5-min script) ·
+**UI_DEMO_GUIDE.md** (Streamlit). Live repo: https://github.com/Sidchav5/demo
+
+## Setup (manual, Windows PowerShell)
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -31,5 +38,24 @@ $env:PYTHONIOENCODING="utf-8"
 .\.venv\Scripts\python.exe -m pytest tests -q                   # agent test suite
 ```
 Exit codes for `review`: 0 PASS, 1 FAIL (blocking findings), 2 INCOMPLETE (a required worker did not complete).
+
+## GitHub integration
+`.github/workflows/tests.yml` (`engineering-tests`, secretless) → `.github/workflows/review.yml` (`engineering-review`,
+workflow_run, trusted main-branch code) → PR summary comment + inline comments + commit status on the head SHA.
+Setup: `docs/GITHUB_SETUP.md`.
+
+## Repository structure
+```
+agent/            review engine: static_worker, test_worker, llm_worker, orchestrator, policy, report,
+                  diff, github_client, ci_review (CI entry), cli (local), playground (dashboard adapter)
+config/           review_policy.yml (trusted policy), gitleaks.toml
+demo_app/         synthetic wallet + tests (the code under review)
+demo_cases/       12 cases: flawed.txt / corrected.txt / case.yml (expected + observed)
+tests/            54 agent unit + integration tests (fixtures as .txt)
+scripts/demo.py   apply/restore demo snippets (never commits)
+app.py            Streamlit dashboard          start_demo.py / .bat  one-command launcher
+docs/             ARCHITECTURE, SECURITY, FAILURE_HANDLING, BUILD_VS_BUY, IMPLEMENTATION_ROADMAP,
+                  RECOMMENDATION, REQUIREMENT_TRACEABILITY, VALIDATION_RESULTS, GITHUB_SETUP
+```
 
 See `docs/REQUIREMENT_TRACEABILITY.md` and `docs/VALIDATION_RESULTS.md`.

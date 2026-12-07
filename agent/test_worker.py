@@ -17,7 +17,7 @@ from agent.tools import py_cmd, python_module_available, run
 
 # pytest exit codes: 0 ok, 1 tests failed, 2 interrupted, 3 internal, 4 usage, 5 no tests
 def run_tests(policy: dict, test_path: str | None = None, cov_pkg: str | None = None,
-              timeout: int | None = None) -> WorkerResult:
+              timeout: int | None = None, cwd: Path | None = None) -> WorkerResult:
     cfg = policy.get("testing", {})
     test_path = test_path or cfg.get("test_path", "tests")
     cov_pkg = cov_pkg or cfg.get("coverage_package", "")
@@ -34,7 +34,7 @@ def run_tests(policy: dict, test_path: str | None = None, cov_pkg: str | None = 
                                     f"--junitxml={junit}"]
         if cov_pkg:
             args += [f"--cov={cov_pkg}", f"--cov-report=json:{cov_json}", "--cov-report="]
-        p = run(args, timeout=timeout)
+        p = run(args, timeout=timeout, cwd=cwd)
         if p.timed_out:
             return WorkerResult(worker="pytest", status=WorkerStatus.ERROR, duration_ms=p.duration_ms,
                                 message=f"test execution timed out after {timeout}s")

@@ -1,0 +1,12 @@
+id: 04_negative_amount
+title: Negative withdrawal amount
+target: demo_app/wallet.py
+checker: Gemini / Pytest
+category: logic
+severity: HIGH
+outcome: Blocked (failing tests; AI candidate)
+description: 'Amount validation removed: withdraw(1000, -500) would increase the balance.'
+introduce: In demo_app/wallet.py delete the line `    validate_amount(amount)` inside withdraw().
+fix: Restore `validate_amount(amount)` as the first line of withdraw().
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite): decision FAIL; pytest COMPLETE [5 failed/14, cov
+  100.0%] -> test_failure:HIGH; gemini COMPLETE -> ai.logic:HIGH@L34, ai.logic:HIGH@L57'

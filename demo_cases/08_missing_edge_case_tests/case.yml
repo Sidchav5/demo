@@ -1,0 +1,12 @@
+id: 08_missing_edge_case_tests
+title: Missing edge-case tests
+target: demo_app/tests/test_wallet.py
+checker: Gemini / Coverage
+category: missing_tests
+severity: MEDIUM
+outcome: Advisory unless coverage drops below the 80% threshold (actual value is measured)
+description: 'Test suite reduced to happy paths only: no negative/zero/bool, no authorization tests.'
+introduce: Replace demo_app/tests/test_wallet.py with the flawed (happy-path only) version.
+fix: Restore the full test file (corrected snippet / `git checkout demo_app/tests/test_wallet.py`).
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite): decision PASS; pytest COMPLETE [0 failed/3, cov
+  93.02%]'

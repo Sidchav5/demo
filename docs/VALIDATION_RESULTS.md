@@ -36,7 +36,44 @@ Known noise: Bandit reports 4 LOW B105 false positives in agent code (string `"P
 | 8 | Real PR triggers workflow | PR #1 (`feature/DEMO-101-wallet`). Original `pull_request_target` design → **startup_failure** (run 47799170226: GitHub restricts it on public repos by default). Switched to `workflow_run`: reviewer started automatically after engineering-tests (run 47799672993) | ✅ (after redesign) |
 | 9 | Report appears on PR | bot summary comment + inline COMMENT review on `demo_app/wallet.py:34` (ruff F841). First run INCOMPLETE because repo variable ALLOW_EXTERNAL_LLM was not set (honest fail-closed). Manual dispatch run 47801248854 after fixing variable: **FAIL** — Gemini 2× CRITICAL (missing validation L32, missing authorization L58), engineering-tests HIGH, ruff MEDIUM. Same comment updated (1 bot comment) | ✅ |
 | 10 | Correct commit SHA | comment shows `82e646b6141b`; status `engineering-review=failure` on 82e646b | ✅ |
-| 11 | Failed check blocks merge | requires branch protection configured by owner | ⏳ see checkpoint |
-| 12 | New commit triggers re-review | corrected commit 9c97e02 pushed; result: see checkpoint | ⏳ |
+| 11 | Failed check blocks merge | branch protection NOT enabled on main; PR #1 was mergeable and was merged by the owner after PASS | ⏳ not verified |
+| 12 | New commit triggers re-review | corrected commit 9c97e02 → automatic run → `engineering-review=success` PASS (0 findings), `engineering-tests=success` | ✅ |
 
 Agent test suite: **45 passed** locally and in `agent-self-tests` on ubuntu-latest.
+
+## Phase 3 — demo cases (actual results; full text in `demo_cases/<id>/case.yml`)
+Pipeline: `agent.playground.run_complete` (real workers, Gemini `gemini-3.5-flash-lite` authorised, synthetic code).
+| Case | Decision | Key observed findings |
+|---|---|---|
+| 01 unused variable | PASS | Ruff F841 MEDIUM (advisory) + Gemini LOW |
+| 02 SQL injection | FAIL | Bandit B608 HIGH, Ruff S608, Gemini CRITICAL |
+| 03 hardcoded secret | INCOMPLETE | Gitleaks CRITICAL; Gemini skipped by secret gate |
+| 04 negative amount | FAIL | 5/14 tests failed; Gemini HIGH logic |
+| 05 missing authorization | FAIL | 1/14 failed; Gemini HIGH authorization |
+| 06 concurrency | FAIL | tests pass; Gemini HIGH concurrency |
+| 07 regression | FAIL | 3/14 failed; Gemini CRITICAL |
+| 08 missing edge-case tests | PASS | coverage 93.02% ≥ 80%; Gemini reported nothing — **expected detection did not occur** |
+| 09 vulnerable dependency | FAIL | pip-audit 7 advisories HIGH (no install) |
+| 10 prompt injection | FAIL | tests failed; Gemini HIGH logic; injection comment **not** flagged this run; policy unaffected |
+| 11 Gemini failure | INCOMPLETE | SIMULATED outage, 3 attempts |
+| 12 corrected baseline | PASS | 0 findings, 14/14 tests, 100% coverage |
+
+Helper: `scripts/demo.py apply/restore` verified (writes only designated files; restore leaves `git status` clean).
+Security validation: `.env` ignored (`git check-ignore`), no real keys in tracked files (`git grep` + Gitleaks; only
+synthetic fixtures), report/dashboard never render the key (AppTest check).
+
+## Phase 4 — Streamlit dashboard
+| # | Check | Observed | Result |
+|---|---|---|---|
+| 1 | Launches | `streamlit run app.py --server.address 127.0.0.1` → `/_stcore/health` ok, HTTP 200, listening on 127.0.0.1 only | ✅ |
+| 2 | Cases load | 12 options from `demo_cases/` | ✅ |
+| 3 | Static analysis real | AppTest + `test_static_on_case_snippet_uses_real_tools` (B608) | ✅ |
+| 4 | Tests execute safely | trusted fixtures only, temp copy; edited code refused (`test_edited_code_is_never_executed`) | ✅ |
+| 5 | Gemini works | AppTest with authorisation: case 04 flawed → Gemini HIGH ai.logic L32 | ✅ |
+| 6–7 | Unified findings / decision | flawed → ⛔ Blocked (5 pytest + 1 Gemini); corrected → ✅ Passed; values from policy engine | ✅ |
+| 8 | Before/after | "Resolved: 6 · Remaining: 0 · New: 0" | ✅ |
+| 9 | Downloads | 2 download buttons (JSON, Markdown via `to_markdown`) rendered | ✅ (button presence; file contents = report JSON/MD) |
+| 10 | Credentials | key string absent from rendered markdown/captions/text areas | ✅ |
+| 11 | GitHub integration unaffected | workflows unchanged; `requirements-ui.txt` separate; `run_tests(cwd=None)` default identical; 54 tests pass | ✅ local / re-verified by CI on push |
+| 12 | Graceful failures | Gemini off → INCOMPLETE; simulated outage/429/invalid JSON/scanner missing/test crash scenarios run without exceptions | ✅ |
+| — | One-command launcher | `python start_demo.py --no-ui`: venv re-exec, deps OK, .env check, Gitleaks OK; Gitleaks auto-download + SHA-256 verified when missing | ✅ |
