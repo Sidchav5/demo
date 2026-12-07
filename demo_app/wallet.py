@@ -60,3 +60,18 @@ class Wallet:
         with self._lock:
             self.balance = withdraw(self.balance, amount)
             return self.balance
+
+    
+    def can_withdraw(self, amount: int) -> bool:
+        """Return True if amount is a valid positive int covered by the balance (read-only check)."""
+        try:
+            validate_amount(amount)
+        except WalletError:
+            return False
+        return amount <= self.balance
+
+    def transfer(self, actor: str, target: "Wallet", amount: int) -> int:
+        """Move amount from this wallet to the target wallet and return the new balance."""
+        self.balance = withdraw(self.balance, amount)
+        target.balance += amount
+        return self.balance
