@@ -1,5 +1,7 @@
 # UI_DEMO_GUIDE.md — Streamlit dashboard
 
+> Combined UI + GitHub interview walkthrough: **DEMO_PLAYBOOK.md**
+
 ## Install & launch
 ```powershell
 python start_demo.py                       # one command: setup + health check + dashboard

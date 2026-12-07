@@ -15,7 +15,7 @@ The LLM never decides merge eligibility, has no tools and receives only gated, r
 ```powershell
 python start_demo.py        # setup + health check + dashboard at http://127.0.0.1:8501   (or: start_demo.bat)
 ```
-Demo guides: **DEMO.md** (what to edit/add/delete per case) · **DEMO_GUIDE.md** (live GitHub PR + 5-min script) ·
+Demo guides: **DEMO_PLAYBOOK.md** (start here: UI + GitHub together, step by step) · **DEMO.md** (what to edit/add/delete per case) · **DEMO_GUIDE.md** (live GitHub PR + 5-min script) ·
 **UI_DEMO_GUIDE.md** (Streamlit). Live repo: https://github.com/Sidchav5/demo
 
 ## Setup (manual, Windows PowerShell)

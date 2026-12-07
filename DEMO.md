@@ -1,5 +1,7 @@
 # DEMO.md — what to start, edit, add or delete for each demonstration
 
+> Combined UI + GitHub interview walkthrough: **DEMO_PLAYBOOK.md**
+
 ## 0. Start everything with ONE command
 ```powershell
 python start_demo.py          # or double-click / run:  start_demo.bat

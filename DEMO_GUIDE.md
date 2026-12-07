@@ -1,5 +1,7 @@
 # DEMO_GUIDE.md — live GitHub Pull Request demonstration (Sidchav5/demo)
 
+> Combined UI + GitHub interview walkthrough: **DEMO_PLAYBOOK.md**
+
 File-level details per case: **DEMO.md**. Streamlit walkthrough: **UI_DEMO_GUIDE.md**.
 
 ## Prerequisites (one-time, already verified on 2026-12-07 unless noted)
