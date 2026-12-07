@@ -68,6 +68,8 @@ In **Tab 1**, in the left sidebar, tick ☑ **Authorise sending this synthetic d
 2. **Commits** tab: the first commit has a red ✗ (review FAIL); the fix commit has a green ✓ (automatic re-review PASS).
 3. Open https://github.com/Sidchav5/demo/actions: the workflows **engineering-tests** and **engineering-review**
    ran automatically.
+4. *(Optional, live)* Create a brand-new PR in front of the audience by following **GITHUB_LIVE_DEMO.md**.
+   Use a second terminal and keep the dashboard running.
 
 ### ⑥ Close — 30 s
 > **Say:** "Automation is necessary but not enough. A human must approve before merging. The bot can only comment;
