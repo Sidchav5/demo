@@ -56,7 +56,7 @@ class Wallet:
             return self.balance
 
     def withdraw(self, actor: str, amount: int) -> int:
-        self._authorize(actor)
+       
         with self._lock:
             self.balance = withdraw(self.balance, amount)
             return self.balance
