@@ -33,6 +33,10 @@ Known noise: Bandit reports 4 LOW B105 false positives in agent code (string `"P
 | 5 | Medium/Low advisory | `test_medium_low_are_advisory` | ✅ |
 | 6 | Mandatory worker failure ≠ success | simulated outage → INCOMPLETE; secret → Gemini skipped → INCOMPLETE; crash → workflow sets status `error` | ✅ (crash path: logic only) |
 | 7 | Workflow files valid | parsed with PyYAML; `engineering-tests` + `agent-self-tests` ran **green on GitHub** for push to main (run 47798575700, SHA b61149e) | ✅ |
-| 8–12 | Real PR trigger, PR report, SHA, merge block, re-review | requires repository secret/variables and a PR | ⏳ pending |
+| 8 | Real PR triggers workflow | PR #1 (`feature/DEMO-101-wallet`). Original `pull_request_target` design → **startup_failure** (run 47799170226: GitHub restricts it on public repos by default). Switched to `workflow_run`: reviewer started automatically after engineering-tests (run 47799672993) | ✅ (after redesign) |
+| 9 | Report appears on PR | bot summary comment + inline COMMENT review on `demo_app/wallet.py:34` (ruff F841). First run INCOMPLETE because repo variable ALLOW_EXTERNAL_LLM was not set (honest fail-closed). Manual dispatch run 47801248854 after fixing variable: **FAIL** — Gemini 2× CRITICAL (missing validation L32, missing authorization L58), engineering-tests HIGH, ruff MEDIUM. Same comment updated (1 bot comment) | ✅ |
+| 10 | Correct commit SHA | comment shows `82e646b6141b`; status `engineering-review=failure` on 82e646b | ✅ |
+| 11 | Failed check blocks merge | requires branch protection configured by owner | ⏳ see checkpoint |
+| 12 | New commit triggers re-review | corrected commit 9c97e02 pushed; result: see checkpoint | ⏳ |
 
 Agent test suite: **45 passed** locally and in `agent-self-tests` on ubuntu-latest.
