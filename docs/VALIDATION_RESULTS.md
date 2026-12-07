@@ -22,3 +22,17 @@ ruff/bandit/gitleaks/pip-audit/pytest COMPLETE, 0 findings; gemini INCOMPLETE (d
 
 Agent test suite: `pytest tests` → **33 passed**. `ruff check agent tests demo_app` → clean.
 Known noise: Bandit reports 4 LOW B105 false positives in agent code (string `"PASS"`, etc.); the reviewer scans `demo_app` only.
+
+## Phase 2
+| # | Acceptance test | Observed | Result |
+|---|---|---|---|
+| 1 | Complete local pipeline | `agent.cli review --base main` on a throwaway flawed branch (real Gemini, flag enabled for that command): ruff F841, 6 pytest failures (coverage 94.25%), Gemini CRITICAL missing validation + CRITICAL missing authorization + LOW unused var; **FAIL**, exit 1 | ✅ |
+| 2 | Findings normalised | all workers emit `Finding` schema; AI marked `AI_candidate` | ✅ |
+| 3 | Duplicates handled | bandit+gemini same line merged (`test_full_pipeline_normalises_and_dedups`); ruff F841 + gemini maintainability merged after alias fix | ✅ |
+| 4 | Critical/High block | policy tests + local FAIL above | ✅ |
+| 5 | Medium/Low advisory | `test_medium_low_are_advisory` | ✅ |
+| 6 | Mandatory worker failure ≠ success | simulated outage → INCOMPLETE; secret → Gemini skipped → INCOMPLETE; crash → workflow sets status `error` | ✅ (crash path: logic only) |
+| 7 | Workflow files valid | parsed with PyYAML; `engineering-tests` + `agent-self-tests` ran **green on GitHub** for push to main (run 47798575700, SHA b61149e) | ✅ |
+| 8–12 | Real PR trigger, PR report, SHA, merge block, re-review | requires repository secret/variables and a PR | ⏳ pending |
+
+Agent test suite: **45 passed** locally and in `agent-self-tests` on ubuntu-latest.
