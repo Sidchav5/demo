@@ -1,0 +1,12 @@
+id: 05_missing_authorization
+title: Missing authorization
+target: demo_app/wallet.py
+checker: Gemini (+ Pytest)
+category: authorization
+severity: HIGH
+outcome: Blocked (AI candidate + failing authorization test)
+description: Wallet.withdraw no longer checks that the actor owns the wallet.
+introduce: In demo_app/wallet.py delete `        self._authorize(actor)` inside Wallet.withdraw().
+fix: Restore `self._authorize(actor)` at the top of Wallet.withdraw().
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite): decision FAIL; pytest COMPLETE [1 failed/14, cov
+  94.81%] -> test_failure:HIGH; gemini COMPLETE -> ai.authorization:HIGH@L58'

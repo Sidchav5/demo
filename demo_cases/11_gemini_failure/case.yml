@@ -1,0 +1,14 @@
+id: 11_gemini_failure
+title: Gemini API failure (SIMULATED)
+target: demo_app/wallet.py
+checker: Failure handling
+category: incomplete_review
+severity: '-'
+outcome: Incomplete review -> check cannot pass
+simulate_llm: outage
+description: Correct code, but the Gemini call fails (injected 503 outage, 3 attempts). Clearly SIMULATED.
+introduce: 'Dashboard: choose this case (uses --simulate-llm outage). CLI: `python -m agent.cli review demo_app
+  --simulate-llm outage`.'
+fix: Retry later; if the outage persists use the documented manual review fallback.
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite): decision INCOMPLETE; pytest COMPLETE [0 failed/14,
+  cov 100.0%]; gemini INCOMPLETE SIMULATED'

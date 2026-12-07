@@ -93,13 +93,15 @@ class LLMFinding(BaseModel):
     line: int | None = None
     category: str = Field(description="one of: logic, security, authorization, performance, "
                           "concurrency, error_handling, maintainability, duplication, impact, "
-                          "missing_tests, other")
+                          "missing_tests, data_integrity, other")
     severity: Severity
     title: str
     explanation: str
     evidence: str = Field(description="short quote of the relevant changed code")
     recommendation: str
     confidence: str = Field(description="high, medium or low")
+    invariant: str = Field(default="", description="violated project invariant id such as INV-3, "
+                           "or empty")
 
 
 class LLMReview(BaseModel):

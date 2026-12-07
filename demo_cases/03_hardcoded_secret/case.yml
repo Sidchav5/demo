@@ -1,0 +1,12 @@
+id: 03_hardcoded_secret
+title: Synthetic hardcoded credential
+target: demo_app/config.py
+checker: Gitleaks
+category: hardcoded_secret
+severity: CRITICAL
+outcome: Blocked; Gemini call skipped (secret gate)
+description: A (fake) API key committed in source. The secret gate prevents sending code to Gemini.
+introduce: Create the new file demo_app/config.py with the flawed snippet. The value is synthetic.
+fix: Read the key from the environment (corrected snippet) or delete demo_app/config.py.
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite): decision INCOMPLETE; gitleaks COMPLETE -> demo-synthetic-secret:CRITICAL@L3;
+  pytest COMPLETE [0 failed/14, cov 96.3%]; gemini INCOMPLETE'

@@ -1,0 +1,15 @@
+from demo_app.wallet import Wallet, deposit, withdraw
+
+
+def test_withdraw_success():
+    assert withdraw(1000, 500) == 500
+
+
+def test_deposit_success():
+    assert deposit(100, 50) == 150
+
+
+def test_wallet_owner_can_transact():
+    w = Wallet(owner="alice", balance=100)
+    assert w.deposit("alice", 50) == 150
+    assert w.withdraw("alice", 120) == 30

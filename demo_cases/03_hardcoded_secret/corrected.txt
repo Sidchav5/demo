@@ -1,0 +1,8 @@
+"""Synthetic payment-gateway client configuration (demo only)."""
+
+import os
+
+
+def client_headers() -> dict:
+    api_key = os.environ["PAYMENT_API_KEY"]  # injected from a secret store at runtime
+    return {"Authorization": f"Bearer {api_key}"}

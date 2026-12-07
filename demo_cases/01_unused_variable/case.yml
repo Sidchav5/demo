@@ -1,0 +1,12 @@
+id: 01_unused_variable
+title: Unused variable
+target: demo_app/wallet.py
+checker: Ruff
+category: coding_standard
+severity: MEDIUM
+outcome: Advisory (does not block on its own)
+description: A leftover debug variable inside withdraw().
+introduce: In demo_app/wallet.py, inside withdraw(), add the line `    temp = 123` after `validate_amount(amount)`.
+fix: Delete the `temp = 123` line.
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite): decision PASS; ruff COMPLETE -> F841:MEDIUM@L35;
+  pytest COMPLETE [0 failed/14, cov 100.0%]; gemini COMPLETE -> ai.maintainability:LOW@L35'

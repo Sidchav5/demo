@@ -1,0 +1,14 @@
+id: 14_withdraw_breaks_callers
+title: Changed return value breaks another module
+target: demo_app/wallet.py
+checker: Gemini with repository context (+ Pytest)
+category: impact
+severity: HIGH
+outcome: Blocked (transfer tests fail + AI candidate naming the broken caller in transfers.py)
+description: Wallet.withdraw() stops returning the new balance. wallet.py alone looks fine, but transfers.py records
+  that return value in the ledger, so every transfer breaks. Only visible with related-file context.
+introduce: In demo_app/wallet.py change Wallet.withdraw's return type to `-> None` and delete its last line `            return
+  self.balance`.
+fix: Restore `-> int` and `return self.balance` in Wallet.withdraw().
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite, with repo context): decision FAIL; pytest 4 failed/46
+  (3 in test_transfers, 1 in test_wallet) -> HIGH; gemini -> ai.impact:HIGH@L58 ''breaks callers such as transfers.py'''

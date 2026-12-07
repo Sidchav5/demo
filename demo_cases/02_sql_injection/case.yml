@@ -1,0 +1,12 @@
+id: 02_sql_injection
+title: SQL injection pattern
+target: demo_app/reports.py
+checker: Bandit
+category: security
+severity: HIGH
+outcome: Blocked (HIGH)
+description: SQL built by string concatenation with user input.
+introduce: Create the new file demo_app/reports.py with the flawed snippet.
+fix: Use a parameterised query (`?` placeholder + tuple), or delete demo_app/reports.py.
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite): decision FAIL; ruff COMPLETE -> S608:MEDIUM@L7;
+  bandit COMPLETE -> B608:HIGH@L7; pytest COMPLETE [0 failed/14, cov 95.12%]; gemini COMPLETE -> ai.security:CRITICAL@L7'

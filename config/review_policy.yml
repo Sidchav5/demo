@@ -11,7 +11,16 @@ llm:
   timeout_seconds: 60
   max_retries: 2                     # transient 429/5xx/timeout only
   backoff_seconds: [2, 6]
+  max_retry_after_seconds: 30        # provider Retry-After above this => INCOMPLETE (no long waits)
   temperature: 0.1
+
+# Repository context for the AI reviewer (read from the trusted base-branch checkout in CI)
+context:
+  enabled: true
+  file: config/review_context.md     # architecture, invariants, rules + auto-generated module map
+  package: demo_app                  # application package scanned for callers / tests / imports
+  max_context_chars: 20000           # cap for the context file in the prompt
+  max_related_chars: 40000           # cap for related unchanged files (whole or outline)
 
 testing:
   test_path: demo_app/tests

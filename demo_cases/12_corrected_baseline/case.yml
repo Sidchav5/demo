@@ -1,0 +1,12 @@
+id: 12_corrected_baseline
+title: Corrected implementation (baseline)
+target: demo_app/wallet.py
+checker: All required checks
+category: '-'
+severity: '-'
+outcome: PASS (no policy blockers) - human approval still required
+description: The correct baseline wallet. Expected to pass if all workers complete.
+introduce: 'Restore the original file: `git checkout demo_app/wallet.py`.'
+fix: '-'
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite): decision PASS; pytest COMPLETE [0 failed/14, cov
+  100.0%]'

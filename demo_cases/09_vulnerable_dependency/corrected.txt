@@ -1,0 +1,3 @@
+# Synthetic demo manifest - audited only, never installed
+requests==2.34.2
+PyYAML==6.0.4

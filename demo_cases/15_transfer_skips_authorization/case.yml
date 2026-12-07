@@ -1,0 +1,13 @@
+id: 15_transfer_skips_authorization
+title: Transfer skips authorization
+target: demo_app/transfers.py
+checker: Gemini (+ Pytest)
+category: authorization
+severity: CRITICAL
+outcome: Blocked (authorization test fails + AI candidate citing INV-3)
+description: transfers.transfer() withdraws on behalf of the source owner instead of the actor, so anyone can move
+  anyone's money.
+introduce: In demo_app/transfers.py replace `src.withdraw(actor, amount)` with `src.withdraw(src.owner, amount)`.
+fix: Pass `actor` to `src.withdraw(actor, amount)` so Wallet checks the caller is the source owner.
+observed: '2026-12-07 dashboard pipeline (gemini-3.5-flash-lite, with repo context): decision FAIL; pytest 1 failed/46
+  (test_only_source_owner_can_transfer) -> HIGH; gemini -> ai.authorization:CRITICAL@L31 [INV-3]'

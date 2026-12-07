@@ -1,0 +1,7 @@
+"""Synthetic payment-gateway client configuration (demo only)."""
+
+api_key = "DEMO_ONLY_FAKE_SECRET_123456"
+
+
+def client_headers() -> dict:
+    return {"Authorization": f"Bearer {api_key}"}

@@ -5,7 +5,9 @@ Order of operations (security-relevant):
  2. Materialise changed files as DATA in an isolated temp dir (never imported / executed).
  3. Static & security worker (Ruff, Bandit, Gitleaks, pip-audit) run concurrently with trusted configs.
  4. Secret gate: if Gitleaks or redaction detects a secret, Gemini is NOT called.
- 5. Gemini contextual review on sanitized changed code.
+ 5. Gemini contextual review on sanitized changed code, plus repository context from the trusted
+    tree: config/review_context.md and related unchanged files (callers, tests, imports).
+ 5b. Context drift check: new public API not described in the context file -> LOW advisory.
  6. Normalise, filter to changed lines, deduplicate, apply deterministic policy, build report.
 Tests run in the separate secretless `engineering-tests` job; their result is a separate required check.
 """
@@ -20,6 +22,7 @@ from pathlib import Path
 
 from agent import __version__
 from agent.config import ROOT
+from agent.context import context_drift, context_settings, load_project_context, related_context
 from agent.diff import ChangedFile
 from agent.llm_worker import run_llm
 from agent.policy import evaluate
@@ -41,6 +44,7 @@ class ReviewInput:
     title: str = ""
     body: str = ""
     extra_incomplete: list[str] = field(default_factory=list)
+    pr_context: str | None = None            # PR's own version of the context file, if it changed it
 
 
 def _filter_to_changed_lines(w: WorkerResult, files: dict[str, ChangedFile]) -> WorkerResult:
@@ -59,7 +63,9 @@ def _filter_to_changed_lines(w: WorkerResult, files: dict[str, ChangedFile]) -> 
 
 def review(inp: ReviewInput, policy: dict, run_test_worker: bool = False,
            simulate_llm: str | None = None, llm_client=None,
-           extra_workers: list[WorkerResult] | None = None) -> ReviewReport:
+           extra_workers: list[WorkerResult] | None = None,
+           context_root: Path = ROOT) -> ReviewReport:
+    """Run all workers and the policy. context_root is the TRUSTED tree (main in CI) used for context."""
     start = time.monotonic()
     by_path = {f.path: f for f in inp.files}
     py_paths = [f.path for f in inp.files if f.is_python and f.status != "removed"
@@ -103,8 +109,17 @@ def review(inp: ReviewInput, policy: dict, run_test_worker: bool = False,
         # only for modified files so the model sees what changed without doubling the input size.
         diff = "\n".join(f"--- {f.path}\n{f.patch}" for f in inp.files
                          if f.is_python and f.patch and f.status != "added")
-        workers.append(run_llm({p: inp.contents[p] for p in py_paths}, policy, pr_title=inp.title,
-                               pr_body=inp.body, diff=diff, simulate=simulate_llm, client=llm_client))
+        changed_py = {p: inp.contents[p] for p in py_paths}
+        project_context, related = "", {}
+        if context_settings(policy)["enabled"]:
+            project_context = load_project_context(policy, context_root)
+            related, _ = related_context(changed_py, policy, context_root)
+        workers.append(run_llm(changed_py, policy, pr_title=inp.title, pr_body=inp.body, diff=diff,
+                               simulate=simulate_llm, client=llm_client,
+                               project_context=project_context, related=related))
+    if context_settings(policy)["enabled"]:
+        workers.append(context_drift({p: inp.contents[p] for p in py_paths}, policy, context_root,
+                                     pr_context=inp.pr_context))
 
     eff_policy = policy
     if not run_test_worker:   # tests are enforced by the separate required `engineering-tests` check

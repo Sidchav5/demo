@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 from agent.config import load_env, load_policy
+from agent.context import context_settings
 from agent.diff import ChangedFile
 from agent.github_client import GitHubClient, GitHubError
 from agent.orchestrator import ReviewInput, review
@@ -57,9 +58,15 @@ def build_input(gh: GitHubClient, pr: dict, policy: dict) -> ReviewInput:
             contents[m] = text
             if m not in by_path:
                 files.append(ChangedFile(path=m, status="unchanged-context"))
+    # If the PR updates the context file, use its version ONLY for the drift check; the prompt keeps the
+    # reviewed base-branch version so a PR cannot rewrite the rules it is judged by.
+    pr_context = None
+    ctx_file = context_settings(policy)["file"]
+    if ctx_file in by_path:
+        pr_context = gh.file_content(ctx_file, head)
     return ReviewInput(repo=gh.repo, files=files, contents=contents, pr_number=pr["number"],
                        base_sha=base, head_sha=head, title=pr.get("title") or "",
-                       body=pr.get("body") or "", extra_incomplete=notes)
+                       body=pr.get("body") or "", extra_incomplete=notes, pr_context=pr_context)
 
 
 def tests_check(gh: GitHubClient, sha: str) -> WorkerResult:
@@ -77,12 +84,13 @@ def tests_check(gh: GitHubClient, sha: str) -> WorkerResult:
     if run.get("status") != "completed":
         return WorkerResult(worker=name, status=WorkerStatus.INCOMPLETE, message=f"still {run.get('status')}: {url}")
     if concl == "success":
-        return WorkerResult(worker=name, status=WorkerStatus.COMPLETE, message=f"passed (coverage gate 80%): {url}")
+        return WorkerResult(worker=name, status=WorkerStatus.COMPLETE,
+                            message=f"passed (coverage gate 80%); per-file results in the job summary: {url}")
     if concl == "failure":
         return WorkerResult(worker=name, status=WorkerStatus.COMPLETE, message=f"failed: {url}", findings=[Finding(
             source="pytest", rule_id="engineering-tests", category="test_failure", severity=Severity.HIGH,
             description="Automated tests or the coverage gate failed in the secretless engineering-tests job",
-            recommendation=f"Open the job log for failing test names: {url}")])
+            recommendation=f"The job summary lists every test file and the failing tests: {url}")])
     return WorkerResult(worker=name, status=WorkerStatus.INCOMPLETE, message=f"conclusion={concl}: {url}")
 
 
