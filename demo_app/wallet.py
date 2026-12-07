@@ -50,7 +50,7 @@ class Wallet:
             raise AuthorizationError("actor is not the wallet owner")
 
     def deposit(self, actor: str, amount: int) -> int:
-        self._authorize(actor)
+        
         with self._lock:
             self.balance = deposit(self.balance, amount)
             return self.balance
