@@ -76,3 +76,13 @@ def test_markdown_escapes_mentions_and_html():
     r = ReviewReport(review_id="1", repo="r", decision="PASS", findings=[fd], workers=[])
     md = to_markdown(r)
     assert "<script>" not in md and "@admin" not in md
+
+
+def test_dedup_lint_and_ai_maintainability_same_line():
+    lint = Finding(source="ruff", rule_id="F841", category="coding_standard", severity=Severity.MEDIUM,
+                   file="a.py", line=34, description="unused")
+    ai = Finding(source="gemini", rule_id="ai.maintainability", category="maintainability",
+                 severity=Severity.LOW, file="a.py", line=34, description="unused",
+                 verification=Verification.AI_CANDIDATE)
+    _, fs, _, _ = evaluate([wr("ruff", findings=[lint]), wr("gemini", findings=[ai])], pol())
+    assert len(fs) == 1 and fs[0].source == "ruff" and fs[0].also_reported_by == ["gemini"]

@@ -5,7 +5,8 @@ from __future__ import annotations
 from agent.schemas import (SEVERITY_ORDER, Finding, ReviewDecision, Verification, WorkerResult,
                            WorkerStatus)
 
-CATEGORY_ALIASES = {"hardcoded_secret": "security", "dependency_vulnerability": "security"}
+CATEGORY_ALIASES = {"hardcoded_secret": "security", "dependency_vulnerability": "security",
+                    "coding_standard": "maintainability"}
 
 
 def deduplicate(findings: list[Finding]) -> list[Finding]:
