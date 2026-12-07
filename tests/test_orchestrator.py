@@ -165,3 +165,29 @@ def test_ci_pass_when_everything_completes(ci, monkeypatch):
     monkeypatch.setattr(orchestrator, "run_llm", lambda *a, **k: real(*a, **{**k, "client": FakeLLM()}))
     fake = FakeGH("Sidchav5/demo", ["a" * 40], tests="success")
     assert ci(fake) == 0 and fake.statuses[-1][1] == "success"
+
+
+def test_added_file_diff_not_duplicated_in_llm_prompt(policy):
+    class Capture(FakeLLM):
+        def generate(self, prompt):
+            self.prompt = prompt
+            return super().generate(prompt)
+    text = "def f(x):\n    return x\n"
+    patch = "@@ -0,0 +1,2 @@\n+def f(x):\n+    return x"
+    llm = Capture()
+    inp = ReviewInput(repo="Sidchav5/demo", files=[ChangedFile("demo_app/new.py", "added", patch, {1, 2})],
+                      contents={"demo_app/new.py": text})
+    review(inp, policy, llm_client=llm)
+    assert 'kind="unified_diff"' not in llm.prompt and 'kind="full_file_numbered"' in llm.prompt
+
+
+def test_docs_lines_do_not_count_towards_oversize(monkeypatch, policy):
+    files = [ChangedFile("docs/big.md", "added", "", set(range(1, 5000))),
+             ChangedFile("demo_app/wallet.py", "modified", "@@ -1 +1 @@\n+x = 1", {1})]
+
+    class G(FakeGH):
+        def pull_files(self, n):
+            return files
+    gh = G("Sidchav5/demo", ["a" * 40])
+    inp = ci_review.build_input(gh, gh.pull(7), policy)
+    assert not any("oversized" in n for n in inp.extra_incomplete)

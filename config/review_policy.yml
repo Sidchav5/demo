@@ -6,7 +6,7 @@ version: 1
 llm:
   allowed_repositories: ["Sidchav5/demo", "local/synthetic-demo"]
   block_on_detected_secret: true     # skip Gemini entirely if a secret is found
-  max_input_chars: 60000             # oversized input => INCOMPLETE, not truncated silently
+  max_input_chars: 120000            # ~30k tokens; oversized input => INCOMPLETE, never truncated silently
   max_output_tokens: 4096
   timeout_seconds: 60
   max_retries: 2                     # transient 429/5xx/timeout only
